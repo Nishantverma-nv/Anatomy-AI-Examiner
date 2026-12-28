@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomy AI Examiner</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="container">
+            <h1>Anatomy AI Examiner</h1>
+            <p>AI-powered viva practice and performance tracking</p>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="exam-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Viva Practice</h2>
+                    <p>Select a topic and difficulty to begin.</p>
+                </div>
+            </div>
+
+            <!-- TOPIC AND DIFFICULTY SELECTION -->
+
+            <div class="question-card">
+
+                <div class="selection-grid">
+
+                    <div class="selection-group">
+                        <label for="topicSelect">Select Anatomy Topic</label>
+
+                        <select id="topicSelect">
+                            <option value="Human Heart">Human Heart</option>
+                            <option value="Human Brain">Human Brain</option>
+                            <option value="Respiratory System">Respiratory System</option>
+                            <option value="Digestive System">Digestive System</option>
+                        </select>
+                    </div>
+
+                    <div class="selection-group">
+                        <label for="difficultySelect">Select Difficulty</label>
+
+                        <select id="difficultySelect">
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Hard">Hard</option>
+                            <option value="All" selected>All Difficulties (Shuffle)</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="question-top">
+                    <span class="topic-badge" id="topicBadge">Human Heart</span>
+
+                    <span id="difficulty" class="difficulty-badge">
+                        Difficulty
+                    </span>
+                </div>
+
+                <h3 id="question">
+                    Click the button below to get your first question.
+                </h3>
+
+                <button
+                    id="questionButton"
+                    class="primary-button"
+                    onclick="getQuestion()">
+                    Get Viva Question
+                </button>
+
+            </div>
+
+            <!-- ANSWER SECTION -->
+
+            <div class="answer-card">
+
+                <h3>Your Answer</h3>
+
+                <textarea
+                    id="answer"
+                    placeholder="Type your answer here...">
+                </textarea>
+
+                <div class="answer-actions">
+
+                    <div>
+                        <button
+                            id="micButton"
+                            class="secondary-button"
+                            onclick="toggleRecording()">
+                            🎤 Speak Answer
+                        </button>
+
+                        <p id="micStatus" class="status-text">
+                            Microphone is ready.
+                        </p>
+                    </div>
+
+                    <button
+                        id="submitButton"
+                        class="primary-button"
+                        onclick="submitAnswer()">
+                        Submit Answer
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div id="result" class="result-section"></div>
+
+        </section>
+
+
+        <!-- PERFORMANCE DASHBOARD -->
+
+        <section class="dashboard-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Performance Dashboard</h2>
+                    <p>Track your viva preparation progress.</p>
+                </div>
+
+                <button
+                    class="secondary-button"
+                    onclick="loadStats()">
+                    ↻ Refresh
+                </button>
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Questions Attempted</p>
+                    <h3 id="totalAttempts">0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Total Marks</p>
+                    <h3 id="totalMarks">0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Average Score</p>
+                    <h3 id="averageScore">0/5</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Highest Score</p>
+                    <h3 id="highestScore">0/5</h3>
+                </div>
+
+            </div>
+
+            <div class="history-card">
+                <h3>Evaluation History</h3>
+
+                <div id="history">
+                    <p class="empty-message">
+                        No evaluations yet.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Anatomy AI Examiner | Powered by Gemini AI</p>
+    </footer>
+
+</body>
+</html>
