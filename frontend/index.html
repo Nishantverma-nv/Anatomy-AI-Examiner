@@ -5,42 +5,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Anatomy AI Examiner</title>
 
     <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
 </head>
 
 <body>
 
+    <!-- HEADER -->
+
     <header class="header">
         <div class="container">
             <h1>Anatomy AI Examiner</h1>
-            <p>AI-powered viva practice and performance tracking</p>
+            <p>AI-powered Viva Practice and Diagram Evaluation</p>
         </div>
     </header>
 
+
     <main class="container">
+
+        <!-- VIVA PRACTICE -->
 
         <section class="exam-section">
 
             <div class="section-heading">
                 <div>
                     <h2>Viva Practice</h2>
-                    <p>Select a topic and difficulty to begin.</p>
+                    <p>Practice anatomy questions and receive instant AI feedback.</p>
                 </div>
             </div>
-
-            <!-- TOPIC AND DIFFICULTY SELECTION -->
 
             <div class="question-card">
 
                 <div class="selection-grid">
 
                     <div class="selection-group">
-                        <label for="topicSelect">Select Anatomy Topic</label>
+                        <label for="topicSelect">Select Topic</label>
 
                         <select id="topicSelect">
+                            <option value="all">All Topics</option>
                             <option value="Human Heart">Human Heart</option>
                             <option value="Human Brain">Human Brain</option>
                             <option value="Respiratory System">Respiratory System</option>
@@ -52,37 +56,47 @@
                         <label for="difficultySelect">Select Difficulty</label>
 
                         <select id="difficultySelect">
+                            <option value="all">All Difficulties</option>
                             <option value="Easy">Easy</option>
                             <option value="Medium">Medium</option>
                             <option value="Hard">Hard</option>
-                            <option value="All" selected>All Difficulties (Shuffle)</option>
                         </select>
                     </div>
 
                 </div>
 
-                <div class="question-top">
-                    <span class="topic-badge" id="topicBadge">Human Heart</span>
-
-                    <span id="difficulty" class="difficulty-badge">
-                        Difficulty
-                    </span>
-                </div>
-
-                <h3 id="question">
-                    Click the button below to get your first question.
-                </h3>
-
                 <button
                     id="questionButton"
                     class="primary-button"
-                    onclick="getQuestion()">
+                    onclick="getQuestion()"
+                >
                     Get Viva Question
                 </button>
 
+                <div class="question-content">
+
+                    <div class="question-top">
+
+                        <span id="topicBadge" class="topic-badge">
+                            Anatomy
+                        </span>
+
+                        <span id="difficulty" class="difficulty-badge">
+                            Difficulty
+                        </span>
+
+                    </div>
+
+                    <p id="question">
+                        Select your topic and click Get Viva Question to begin.
+                    </p>
+
+                </div>
+
             </div>
 
-            <!-- ANSWER SECTION -->
+
+            <!-- ANSWER AREA -->
 
             <div class="answer-card">
 
@@ -90,28 +104,32 @@
 
                 <textarea
                     id="answer"
-                    placeholder="Type your answer here...">
-                </textarea>
+                    placeholder="Type your answer here or use the microphone..."
+                ></textarea>
 
                 <div class="answer-actions">
 
-                    <div>
+                    <div class="microphone-area">
+
                         <button
                             id="micButton"
                             class="secondary-button"
-                            onclick="toggleRecording()">
+                            onclick="toggleRecording()"
+                        >
                             🎤 Speak Answer
                         </button>
 
                         <p id="micStatus" class="status-text">
                             Microphone is ready.
                         </p>
+
                     </div>
 
                     <button
                         id="submitButton"
                         class="primary-button"
-                        onclick="submitAnswer()">
+                        onclick="submitAnswer()"
+                    >
                         Submit Answer
                     </button>
 
@@ -124,6 +142,95 @@
         </section>
 
 
+        <!-- DIAGRAM EXAMINATION -->
+
+        <section class="diagram-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Diagram Examination</h2>
+                    <p>Upload your labelled anatomy diagram for AI evaluation.</p>
+                </div>
+            </div>
+
+            <div class="diagram-card">
+
+                <div class="diagram-card-heading">
+
+                    <div>
+                        <h3>Human Heart Diagram</h3>
+                        <p>
+                            AI-powered anatomical label and pointer evaluation.
+                        </p>
+                    </div>
+
+                    <span class="diagram-tag">
+                        AI Examiner
+                    </span>
+
+                </div>
+
+
+                <!-- UPLOAD AREA -->
+
+                <div class="diagram-upload-area">
+
+                    <div class="upload-icon">📁</div>
+
+                    <h4>Upload your diagram</h4>
+
+                    <p>
+                        Choose a labelled heart diagram from your device.
+                    </p>
+
+                    <label for="diagramImage" class="upload-button">
+                        Choose Image
+                    </label>
+
+                    <input
+                        type="file"
+                        id="diagramImage"
+                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                        onchange="previewDiagram()"
+                    >
+
+                    <p class="upload-limit">
+                        Supported: JPG, PNG, WEBP · Maximum 10 MB
+                    </p>
+
+                </div>
+
+
+                <!-- IMAGE PREVIEW -->
+
+                <div id="diagramPreview" class="diagram-preview">
+
+                    <h4>Selected Diagram</h4>
+
+                    <img
+                        id="previewImage"
+                        src=""
+                        alt="Selected heart diagram preview"
+                    >
+
+                </div>
+
+
+                <button
+                    id="diagramSubmitButton"
+                    class="primary-button diagram-submit-button"
+                    onclick="submitDiagram()"
+                >
+                    Evaluate Diagram
+                </button>
+
+            </div>
+
+            <div id="diagramResult" class="result-section"></div>
+
+        </section>
+
+
         <!-- PERFORMANCE DASHBOARD -->
 
         <section class="dashboard-section">
@@ -131,20 +238,15 @@
             <div class="section-heading">
                 <div>
                     <h2>Performance Dashboard</h2>
-                    <p>Track your viva preparation progress.</p>
+                    <p>Track your viva practice performance.</p>
                 </div>
-
-                <button
-                    class="secondary-button"
-                    onclick="loadStats()">
-                    ↻ Refresh
-                </button>
             </div>
+
 
             <div class="stats-grid">
 
                 <div class="stat-card">
-                    <p>Questions Attempted</p>
+                    <p>Total Attempts</p>
                     <h3 id="totalAttempts">0</h3>
                 </div>
 
@@ -165,7 +267,9 @@
 
             </div>
 
+
             <div class="history-card">
+
                 <h3>Evaluation History</h3>
 
                 <div id="history">
@@ -173,15 +277,21 @@
                         No evaluations yet.
                     </p>
                 </div>
+
             </div>
 
         </section>
 
     </main>
 
+
     <footer>
-        <p>Anatomy AI Examiner | Powered by Gemini AI</p>
+        <p>Anatomy AI Examiner | AI-Powered Learning System</p>
     </footer>
 
+
+    <script src="script.js"></script>
+
 </body>
+
 </html>

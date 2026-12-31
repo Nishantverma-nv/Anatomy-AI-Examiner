@@ -7,7 +7,7 @@ from datetime import datetime
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -51,6 +51,17 @@ class EvaluationRequest(BaseModel):
     question_id: int
     answer: str
 
+# -----------------------------
+# DIAGRAM EVALUATION FORMAT
+# -----------------------------
+
+class DiagramEvaluationResult(BaseModel):
+    marks: float = Field(ge=0, le=10)
+    feedback: str
+    correct_labels: list[str]
+    incorrect_labels: list[str]
+    missing_labels: list[str]
+    suggestions: str
 
 # -----------------------------
 # QUESTION BANK
@@ -470,6 +481,158 @@ Return the evaluation in the required JSON format.
             status_code=502,
             detail="Gemini evaluation failed. Please try again."
         )
+
+
+# -----------------------------
+# DIAGRAM IMAGE EVALUATION
+# -----------------------------
+
+@app.post("/evaluate-diagram")
+async def evaluate_diagram(
+    image: UploadFile = File(...)
+):
+
+    # Accept only supported image formats
+    allowed_types = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ]
+
+    if image.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a JPG, PNG or WEBP image."
+        )
+
+    # Read uploaded image
+    image_bytes = await image.read()
+
+    # Limit image size to 10 MB
+    if not image_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded image is empty."
+        )
+
+    if len(image_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=400,
+            detail="Image size must be less than 10 MB."
+        )
+
+    # Expected structures for a human heart diagram
+    expected_labels = [
+        "Right atrium",
+        "Left atrium",
+        "Right ventricle",
+        "Left ventricle",
+        "Aorta",
+        "Pulmonary artery",
+        "Pulmonary veins",
+        "Superior vena cava",
+        "Inferior vena cava",
+        "Tricuspid valve",
+        "Mitral valve",
+        "Pulmonary valve",
+        "Aortic valve",
+        "Interventricular septum"
+    ]
+
+    prompt = f"""
+You are an expert human anatomy examiner.
+
+Your task is to evaluate a student's labelled HUMAN HEART
+anatomical diagram.
+
+EXPECTED ANATOMICAL STRUCTURES:
+{expected_labels}
+
+Examine the uploaded image carefully.
+
+EVALUATION RULES:
+
+1. Read all visible labels in the diagram.
+2. Inspect the arrow or pointer associated with each label.
+3. Check whether each label identifies the correct anatomical
+   structure and whether its pointer reaches the correct structure.
+4. A correctly spelled label pointing to the wrong structure
+   must be marked incorrect.
+5. Identify important expected structures that are missing.
+6. Do not assume a label is correct merely because its text
+   is anatomically valid.
+7. If an arrow or pointer is unclear, mention this in feedback
+   instead of pretending its location is certain.
+8. Ignore structures that are not reasonably expected to be
+   labelled in this particular diagram.
+9. Award marks out of 10 based on anatomical accuracy,
+   correct label placement and completeness.
+10. Do not award full marks if important labels are missing
+    or incorrectly placed.
+
+Return:
+- marks out of 10
+- overall feedback
+- correct labels
+- incorrect labels, explaining the error
+- missing labels
+- practical suggestions for improvement
+
+Return the result in the required JSON format.
+"""
+
+    try:
+
+        print("Sending diagram to Gemini...")
+
+        image_part = types.Part.from_bytes(
+            data=image_bytes,
+            mime_type=image.content_type
+        )
+
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=[prompt, image_part],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=DiagramEvaluationResult,
+                max_output_tokens=700
+            )
+        )
+
+        if response.parsed is not None:
+
+            evaluation = DiagramEvaluationResult.model_validate(
+                response.parsed
+            )
+
+        elif response.text:
+
+            evaluation = DiagramEvaluationResult.model_validate_json(
+                response.text
+            )
+
+        else:
+            raise ValueError(
+                "Gemini returned an empty diagram evaluation."
+            )
+
+        print("Diagram evaluation successful!")
+
+        return {
+            "filename": image.filename,
+            "evaluation": evaluation.model_dump()
+        }
+
+    except Exception as error:
+
+        print("DIAGRAM EVALUATION ERROR:", repr(error))
+
+        raise HTTPException(
+            status_code=502,
+            detail="Diagram evaluation failed. Please try again."
+        )
+
 
 
 # -----------------------------

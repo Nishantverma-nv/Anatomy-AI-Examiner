@@ -2,6 +2,7 @@
 let currentQuestionId = null;
 let recognition = null;
 let isRecording = false;
+let previewObjectURL = null;
 
 
 // -----------------------------
@@ -56,6 +57,7 @@ async function getQuestion() {
     } finally {
 
         questionButton.disabled = false;
+
     }
 }
 
@@ -77,6 +79,7 @@ function escapeHTML(value) {
         };
 
         return entities[character];
+
     });
 }
 
@@ -93,9 +96,12 @@ function displayEvaluation(data) {
     const missingPoints = evaluation.missing_points || [];
 
     resultElement.innerHTML = `
+
         <h3>AI Evaluation Result</h3>
 
-        <div class="score">${evaluation.marks}/5</div>
+        <div class="score">
+            ${evaluation.marks}/5
+        </div>
 
         <p>
             <strong>Feedback:</strong>
@@ -120,8 +126,9 @@ function displayEvaluation(data) {
         </p>
 
         <p class="status-text">
-            Evaluation completed in ${data.time_taken} seconds.
+            Evaluation completed in ${escapeHTML(data.time_taken)} seconds.
         </p>
+
     `;
 
     resultElement.style.display = "block";
@@ -205,6 +212,7 @@ async function submitAnswer() {
 
         clearTimeout(timeout);
         submitButton.disabled = false;
+
     }
 }
 
@@ -244,6 +252,7 @@ function toggleRecording() {
         isRecording = true;
         micButton.textContent = "⏹ Stop Recording";
         micStatus.textContent = "Listening... Speak now.";
+
     };
 
     recognition.onresult = function (event) {
@@ -255,17 +264,21 @@ function toggleRecording() {
             i < event.results.length;
             i++
         ) {
+
             transcript += event.results[i][0].transcript + " ";
+
         }
 
         answerElement.value +=
             (answerElement.value.trim() ? " " : "") +
             transcript.trim();
+
     };
 
     recognition.onerror = function (event) {
 
         micStatus.textContent = "Microphone error: " + event.error;
+
     };
 
     recognition.onend = function () {
@@ -273,9 +286,221 @@ function toggleRecording() {
         isRecording = false;
         micButton.textContent = "🎤 Speak Answer";
         micStatus.textContent = "Microphone is ready.";
+
     };
 
     recognition.start();
+
+}
+
+
+// -----------------------------
+// DIAGRAM IMAGE PREVIEW
+// -----------------------------
+
+function previewDiagram() {
+
+    const input = document.getElementById("diagramImage");
+    const preview = document.getElementById("diagramPreview");
+    const previewImage = document.getElementById("previewImage");
+    const diagramResult = document.getElementById("diagramResult");
+
+    const file = input.files[0];
+
+    diagramResult.style.display = "none";
+
+    if (!file) {
+
+        preview.style.display = "none";
+        previewImage.removeAttribute("src");
+
+        return;
+
+    }
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+
+        alert("Please select a JPG, PNG or WEBP image.");
+
+        input.value = "";
+        preview.style.display = "none";
+        previewImage.removeAttribute("src");
+
+        return;
+
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+
+        alert("Image must be smaller than 10 MB.");
+
+        input.value = "";
+        preview.style.display = "none";
+        previewImage.removeAttribute("src");
+
+        return;
+
+    }
+
+    if (previewObjectURL) {
+        URL.revokeObjectURL(previewObjectURL);
+    }
+
+    previewObjectURL = URL.createObjectURL(file);
+
+    previewImage.src = previewObjectURL;
+
+    preview.style.display = "block";
+
+}
+
+
+// -----------------------------
+// DISPLAY DIAGRAM EVALUATION
+// -----------------------------
+
+function displayDiagramEvaluation(data) {
+
+    const result = document.getElementById("diagramResult");
+    const evaluation = data.evaluation;
+
+    const createList = (items) => {
+
+        if (!items || items.length === 0) {
+            return "<li>None identified.</li>";
+        }
+
+        return items.map(item =>
+            `<li>${escapeHTML(item)}</li>`
+        ).join("");
+
+    };
+
+    result.innerHTML = `
+
+        <h3>Diagram Evaluation Result</h3>
+
+        <div class="score">
+            ${escapeHTML(evaluation.marks)}/10
+        </div>
+
+        <p>
+            <strong>Feedback:</strong>
+            ${escapeHTML(evaluation.feedback)}
+        </p>
+
+        <h4>Correct Labels</h4>
+
+        <ul class="correct-labels">
+            ${createList(evaluation.correct_labels)}
+        </ul>
+
+        <h4>Incorrect Labels</h4>
+
+        <ul class="incorrect-labels">
+            ${createList(evaluation.incorrect_labels)}
+        </ul>
+
+        <h4>Missing Labels</h4>
+
+        <ul class="missing-labels">
+            ${createList(evaluation.missing_labels)}
+        </ul>
+
+        <p>
+            <strong>Suggestions:</strong>
+            ${escapeHTML(evaluation.suggestions)}
+        </p>
+
+    `;
+
+    result.style.display = "block";
+
+}
+
+
+// -----------------------------
+// SUBMIT DIAGRAM
+// -----------------------------
+
+async function submitDiagram() {
+
+    const input = document.getElementById("diagramImage");
+    const button = document.getElementById("diagramSubmitButton");
+    const result = document.getElementById("diagramResult");
+
+    const file = input.files[0];
+
+    if (!file) {
+        alert("Please upload a heart diagram first.");
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("image", file);
+
+    button.disabled = true;
+
+    result.style.display = "block";
+
+    result.innerHTML = `
+        <div class="loading">
+            <div class="spinner"></div>
+            Gemini is examining your diagram...
+        </div>
+    `;
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        90000
+    );
+
+    try {
+
+        const response = await fetch("/evaluate-diagram", {
+            method: "POST",
+            body: formData,
+            signal: controller.signal
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Diagram evaluation failed.");
+        }
+
+        displayDiagramEvaluation(data);
+
+    } catch (error) {
+
+        result.innerHTML = `
+            <h3>Diagram Evaluation Error</h3>
+
+            <p>${escapeHTML(
+                error.name === "AbortError"
+                ? "Evaluation took too long. Please try again."
+                : error.message
+            )}</p>
+        `;
+
+        result.style.display = "block";
+
+    } finally {
+
+        clearTimeout(timeout);
+        button.disabled = false;
+
+    }
+
 }
 
 
@@ -315,7 +540,9 @@ async function loadStats() {
 
         document.getElementById("history").innerHTML =
             '<p class="empty-message">Unable to load performance data.</p>';
+
     }
+
 }
 
 
@@ -336,6 +563,7 @@ function displayHistory(history) {
         `;
 
         return;
+
     }
 
     historyElement.innerHTML = history
@@ -349,6 +577,7 @@ function displayHistory(history) {
                 <div class="history-item">
 
                     <div>
+
                         <p class="history-question">
                             ${escapeHTML(record.question)}
                         </p>
@@ -360,16 +589,18 @@ function displayHistory(history) {
                             |
                             ${escapeHTML(date)}
                         </p>
+
                     </div>
 
                     <div class="history-score">
-                        ${record.marks}/5
+                        ${escapeHTML(record.marks)}/5
                     </div>
 
                 </div>
             `;
 
         }).join("");
+
 }
 
 
